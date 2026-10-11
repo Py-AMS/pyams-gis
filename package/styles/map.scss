@@ -1,0 +1,220 @@
+// Styles of the `pyams_gis.map` component.
+//
+// Injected once into the host page as a `<style>` element (the CSS imported by a Module
+// Federation remote is never injected by the host); every rule is prefixed by `.pyams-gis` and
+// relies on the Bootstrap CSS custom properties, so the map follows the active MyAMS theme.
+
+.pyams-gis-map {
+    position: relative;
+    width: 100%;
+    border: var(--bs-border-width, 1px) solid var(--bs-border-color, #dee2e6);
+    border-radius: var(--bs-border-radius, 0.375rem);
+    overflow: hidden;
+
+    &__canvas {
+        width: 100%;
+        height: 100%;
+        z-index: 0;
+        background-color: var(--bs-tertiary-bg, #f8f9fa);
+
+        &:focus-visible {
+            outline: 2px solid var(--bs-primary, #0d6efd);
+            outline-offset: -2px;
+        }
+    }
+
+    &__status {
+        position: absolute;
+        inset: 0;
+        z-index: 1000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+    }
+
+    &__error {
+        position: absolute;
+        top: 0.5rem;
+        left: 3.5rem;
+        right: 3.5rem;
+        z-index: 1001;
+        margin: 0;
+    }
+
+    &__controls {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 0.5rem;
+    }
+
+    &__control {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        color: var(--bs-body-color, #212529);
+        background-color: var(--bs-body-bg, #fff);
+        border: 2px solid rgba(0, 0, 0, 0.2);
+        border-radius: 4px;
+        background-clip: padding-box;
+        cursor: pointer;
+
+        &:hover,
+        &:focus-visible {
+            background-color: var(--bs-tertiary-bg, #f4f4f4);
+        }
+
+        &[aria-expanded='true'],
+        &[aria-pressed='true'] {
+            color: var(--bs-primary, #0d6efd);
+        }
+
+        svg {
+            width: 18px;
+            height: 18px;
+        }
+    }
+
+    &__layers {
+        min-width: 14rem;
+        max-width: min(20rem, calc(100vw - 2rem));
+        max-height: 60vh;
+        overflow-y: auto;
+        padding: 0.5rem 0.75rem;
+        color: var(--bs-body-color, #212529);
+        background-color: var(--bs-body-bg, #fff);
+        border: 2px solid rgba(0, 0, 0, 0.2);
+        border-radius: 4px;
+        background-clip: padding-box;
+        font-size: 0.875rem;
+
+        fieldset + fieldset {
+            margin-top: 0.5rem;
+            padding-top: 0.5rem;
+            border-top: var(--bs-border-width, 1px) solid var(--bs-border-color, #dee2e6);
+        }
+
+        legend {
+            float: none;
+            margin-bottom: 0.25rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: var(--bs-secondary-color, #6c757d);
+        }
+
+        .form-check {
+            margin-bottom: 0.125rem;
+        }
+
+        .form-range {
+            height: 1rem;
+        }
+    }
+
+    &__opacity {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding-left: 1.5em;
+        margin-bottom: 0.25rem;
+
+        .form-range {
+            flex: 1 1 auto;
+        }
+
+        output {
+            min-width: 2.75rem;
+            text-align: end;
+            font-variant-numeric: tabular-nums;
+            color: var(--bs-secondary-color, #6c757d);
+        }
+    }
+
+    // Native full screen (Fullscreen API) and pseudo full screen fallback
+    &:fullscreen,
+    &--fullscreen {
+        border-radius: 0;
+        border: 0;
+    }
+
+    &:fullscreen {
+        width: 100% !important;
+        height: 100% !important;
+    }
+
+    &--fullscreen {
+        position: fixed !important;
+        inset: 0;
+        z-index: 10000;
+        width: 100vw !important;
+        height: 100vh !important;
+    }
+
+    .leaflet-container {
+        font-family: inherit;
+    }
+
+    .leaflet-control-attribution {
+        font-size: 0.7rem;
+    }
+}
+
+.pyams-gis-marker--action {
+    cursor: pointer;
+}
+
+.pyams-gis-tooltip {
+    max-width: 20rem;
+    white-space: normal;
+
+    img {
+        display: block;
+        max-width: 100%;
+        margin-bottom: 0.25rem;
+    }
+}
+
+html.pyams-gis-noscroll,
+html.pyams-gis-noscroll body {
+    overflow: hidden !important;
+}
+
+// `form.geo-point` field: the projection selector takes all the available width
+.pyams-gis-geopoint__projection {
+    min-width: 0;
+}
+
+// Position selection modal of the `form.geo-point` field (almost full screen)
+.pyams-gis-geopoint-modal {
+    .modal-dialog {
+        max-width: none;
+        width: calc(100vw - 2rem);
+        height: calc(100vh - 5rem);
+        margin: 1rem auto;
+    }
+
+    .modal-content {
+        height: 100%;
+    }
+
+    .modal-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        padding: 0;
+    }
+
+    // Dynamic components displayed over the map (`mapOverlay`), in a Leaflet control
+    .pyams-gis-geopoint-modal__overlay {
+        max-width: calc(100% - 20px);
+        cursor: auto;
+    }
+}
