@@ -129,6 +129,9 @@ test-python:
             - eggs/
             - .buildout-cache/
     script:
+        - apt update
+        - apt install -y gdal-bin libgdal-dev
+        - echo "GDAL=$(gdalinfo --version | cut -d ',' -f 1 | cut -d ' ' -f 2)" >> buildout-ci.cfg
         - python -m pip install --upgrade pip setuptools
         - pip install zc.buildout coverage
         # zc.buildout 5.x (last release supporting Python 3.9) doesn't handle PEP 660
