@@ -19,7 +19,6 @@ from one SRID to another one.
 __docformat__ = 'restructuredtext'
 
 try:
-    from osgeo import gdal_version
     from osgeo.osr import CoordinateTransformation, OAMS_TRADITIONAL_GIS_ORDER, SpatialReference
     have_gdal = True
 except ImportError:
@@ -59,11 +58,9 @@ def transform(point, from_srid, to_srid):
     destination = SpatialReference()
     destination.SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER)
     destination.ImportFromEPSG(to_srid)
-    transformer = CoordinateTransformation(source, destination)
-    if gdal_version[0] >= 3:
-        transformed = transformer.TransformPoint(latitude, longitude)
-    else:
-        transformed = transformer.TransformPoint(longitude, latitude)
+    # With the traditional GIS axis order, points are always given as (x=longitude, y=latitude),
+    # whatever the GDAL version and the coordinates systems authority axis order
+    transformed = CoordinateTransformation(source, destination).TransformPoint(longitude, latitude)
     return {
         'point': {
             'longitude': transformed[0],

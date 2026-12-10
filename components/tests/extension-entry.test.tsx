@@ -16,7 +16,9 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 const { addResourceBundle } = vi.hoisted(() => ({ addResourceBundle: vi.fn() }));
 
-vi.mock('i18next', () => ({ default: { addResourceBundle } }));
+vi.mock('i18next', () => ({
+    default: { addResourceBundle, on: vi.fn(), emit: vi.fn(), language: 'fr', languages: ['fr', 'en'] },
+}));
 
 // Every exposed module is evaluated alone (modules registry reset), as the host does.
 //
@@ -25,7 +27,9 @@ vi.mock('i18next', () => ({ default: { addResourceBundle } }));
 // translations too, which would make this test pass whatever the exposed module
 // does. The expected languages are therefore spelled out; their parity with
 // `SUPPORTED_LANGUAGES` and with the locale files is covered by `i18n.test.tsx`.
-const EXPECTED_LANGUAGES = ['en', 'fr', 'es', 'de', 'zh', 'hi', 'ar', 'pt'];
+// Only the embedded English bundle and the active language ('fr') are loaded:
+// the other languages are lazy loaders, never called while they are inactive.
+const EXPECTED_LANGUAGES = ['en', 'fr'];
 
 const EXPOSED_MODULES: [string, () => Promise<unknown>][] = [
     ['./MapView', () => import('../package/components/map/MapView')],
@@ -40,13 +44,11 @@ describe.each(EXPOSED_MODULES)('exposed module `%s`', (_name, load) => {
         await load();
     });
 
-    it('registers the extension translations on its own evaluation', () => {
-        expect(addResourceBundle).toHaveBeenCalled();
-
-        const registered = new Set(addResourceBundle.mock.calls.map((call) => call[0]));
-        for (const language of EXPECTED_LANGUAGES) {
-            expect(registered.has(language), `language "${language}"`).toBe(true);
-        }
+    it('registers the extension translations on its own evaluation', async () => {
+        await vi.waitFor(() => {
+            const registered = new Set(addResourceBundle.mock.calls.map((call) => call[0]));
+            expect([...registered].sort()).toEqual([...EXPECTED_LANGUAGES].sort());
+        });
     });
 
     it('registers them into the main `translation` namespace, with deep merge', () => {

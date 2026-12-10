@@ -4,7 +4,7 @@
 | --- | --- |
 | **Registry key** | `pyams_gis.map` |
 | **Extension** | `@pyams/gis` (exposed module `./MapView`) |
-| **Source** | `package/components/map/MapView.tsx` |
+| **Source** | `components/package/components/map/MapView.tsx` |
 
 ## Description
 

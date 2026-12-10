@@ -27,52 +27,65 @@ monorepo but is built and loaded exactly like the extensions shipped with it.
 
 ```
 pyams_gis/
-├── package/                    # TypeScript sources of the extension
-│   ├── components/
-│   │   ├── fields/             # `form.geo-point`, `form.geo-area` (+ internal modals, shared parts)
-│   │   └── map/                # `pyams_gis.map` (+ internal LayersControl, FullscreenButton)
-│   ├── fields/                 # Framework-agnostic fields helpers (values, transformations, submission)
-│   ├── leaflet/                # Framework-agnostic Leaflet engine (layers, markers, projections)
-│   ├── locales/                # Translation bundles (8 languages)
-│   ├── styles/                 # SCSS, injected at runtime (?inline)
-│   ├── types/                  # Configuration types + ambient declarations
-│   ├── i18n.ts                 # registerTranslations()
-│   └── index.ts                # Library entry point — registers the components
-├── shims/                      # Copy of myams_js/packages/extensions/_shared
-├── tests/                      # Vitest + React Testing Library
+├── components/                 # All MyAMS.js components sources (JS extension)
+│   ├── package/                # TypeScript sources of the extension
+│   │   ├── components/
+│   │   │   ├── fields/         # `form.geo-point`, `form.geo-area` (+ internal modals, shared parts)
+│   │   │   └── map/            # `pyams_gis.map` (+ internal LayersControl, FullscreenButton)
+│   │   ├── fields/             # Framework-agnostic fields helpers (values, transformations, submission)
+│   │   ├── leaflet/            # Framework-agnostic Leaflet engine (layers, markers, projections)
+│   │   ├── locales/            # Translation bundles (8 languages)
+│   │   ├── styles/             # SCSS, injected at runtime (?inline)
+│   │   ├── types/              # Configuration types + ambient declarations
+│   │   ├── i18n.ts             # registerTranslations()
+│   │   └── index.ts            # Library entry point — registers the components
+│   ├── scripts/                # Build scripts (pre-compression, coverage badge)
+│   ├── shims/                  # Copy of myams_js/packages/extensions/_shared
+│   └── tests/                  # Vitest + React Testing Library
 ├── docs/components/            # Per-component API reference
 └── src/pyams_gis/zmi/resources/{dev,prod}/   # Build output (Fanstatic)
 ```
 
 The build output goes into the **Python package resources**, served by the Fanstatic library
-`pyams_gis_zmi` (`pyams_gis.zmi.component:library`). The utility
+`pyams_gis_zmi` (`pyams_gis.zmi:library`). The utility
 `PyAMSGisComponentsRegistration` (`IComponentRegistration`, named `pyams_gis`) exposes the extension
 in `GET /api/app-config`; its `Resource` points to `dev/remoteEntry.js` (resp.
 `prod/remoteEntry.js`) — **never** to the library bundle `pyams-gis-<version>.js`, which is not a
 Module Federation container.
+
+#### Build and distribution
+
+- The production build is minified, has no source maps and is pre-compressed (Brotli + gzip,
+  `components/scripts/precompress.mjs`, a copy of the MyAMS.js script); Module Federation type
+  declarations are not generated (`dts: false`).
+- The `pyams_gis` wheel only ships `prod/` (and the legacy `src/pyams_gis/resources/`); the `dev/`
+  build is distributed in the `pyams_gis_dev` package (`packaging/dev/`, built with
+  `python -m build packaging/dev`) and installed through the `pyams_gis[dev]` extra.
+- The Fanstatic resource is declared with `myams_js.build_resource(..., library=library)`: when
+  `dev/` is not installed, the production build is used in every mode.
 
 ### Prepared for form fields
 
 The package is meant to host other components, notably **form fields** (geographic point, area…).
 Adding one only requires:
 
-1. the component under `package/components/{area}/`, calling `registerTranslations()` at module
+1. the component under `components/package/components/{area}/`, calling `registerTranslations()` at module
    load time;
 2. an entry in the `exposes` map of `vite.config.ts` (`'./GeoPointField': …`);
-3. an entry in the `COMPONENTS` list of `package/index.ts`;
+3. an entry in the `COMPONENTS` list of `components/package/index.ts`;
 4. an entry in `PyAMSGisComponentsRegistration.components` (`'./GeoPointField': 'form.geo-point'`).
-5. an entry in the `EXPOSED_MODULES` list of `tests/extension-entry.test.tsx`.
+5. an entry in the `EXPOSED_MODULES` list of `components/tests/extension-entry.test.tsx`.
 
-The Leaflet engine (`package/leaflet/`) is independent from the `MapView` component, so a field can
+The Leaflet engine (`components/package/leaflet/`) is independent from the `MapView` component, so a field can
 reuse it (layers creation, projections, markers) to build its own map.
 
 ### Shared modules — the core is never re-bundled
 
-The extension imports the MyAMS core through `shims/myams-core-shim.mjs`, a verbatim copy of
+The extension imports the MyAMS core through `components/shims/myams-core-shim.mjs`, a verbatim copy of
 `myams_js/packages/extensions/_shared/myams-core-shim.mjs`; `vite.config.ts` aliases
 `@myams/core/all`, React, ReactDOM (`react-dom/client` included), i18next and react-i18next onto
 those shims. **Always import from `@myams/core/all`**, and only members present in the shim;
-`package/types/myams-core.d.ts` is a hand-written subset of the core API that must be kept in sync
+`components/package/types/myams-core.d.ts` is a hand-written subset of the core API that must be kept in sync
 with `myams_js/packages/core/src/shared.ts`.
 
 Leaflet itself and its plugins are **bundled** in the extension: they are not shared by the host.
@@ -226,12 +239,12 @@ in a `<style id="pyams-gis-styles">` element.
 ### The package entry point is not evaluated by the host
 
 The host only evaluates the **exposed** modules (`container.get('./MapView')`): every exposed module
-calls `registerTranslations()` itself. `tests/extension-entry.test.tsx` guards this rule.
+calls `registerTranslations()` itself. `components/tests/extension-entry.test.tsx` guards this rule.
 
 ### A props interface must be exported and imported
 
-The Module Federation DTS plugin only compiles the exposed entry points and their imports: every
-type of `package/types/map.ts` is exported.
+The Module Federation DTS plugin (currently disabled, `dts: false`) only compiles the exposed entry points and their imports: every
+type of `components/package/types/map.ts` is exported.
 
 ### An error message must never be stored translated
 
@@ -247,14 +260,16 @@ Components are registered under `pyams_gis.{name}` (form fields under `form.{nam
 
 ### i18n
 
-Translations (`package/locales/{lang}.json`, one top-level key per component) are registered in the
-8 languages of the MyAMS core; `tests/i18n.test.tsx` enforces the parity of the keys and of the
-interpolation placeholders.
+Translations (`components/package/locales/{lang}.json`, one top-level key per component) are registered in the
+8 languages of the MyAMS core; `components/tests/i18n.test.tsx` enforces the parity of the keys and of the
+interpolation placeholders. Only English is bundled: the other languages are lazy-loaded (one chunk per
+locale, `components/shims/extensionRuntime.mjs`) when i18next switches to them, so `registerTranslations()`
+returns a promise.
 
 ### Tests
 
 - Vitest + React Testing Library, jsdom environment
-- `@myams/core/all` and `react-i18next` are replaced by the light mocks of `tests/mocks/`
+- `@myams/core/all` and `react-i18next` are replaced by the light mocks of `components/tests/mocks/`
 
 ### Commands
 
@@ -262,6 +277,6 @@ interpolation placeholders.
 | --- | --- |
 | `npm run build` | Development **and** production builds |
 | `npm run build:dev` / `npm run build:prod` | A single build |
-| `npm run typecheck` | `tsc --noEmit` over the whole `package/` directory |
+| `npm run typecheck` | `tsc --noEmit` over the whole `components/package/` directory |
 | `npm run test` | Unit tests |
 | `npm run test:ci` | Unit tests with coverage |

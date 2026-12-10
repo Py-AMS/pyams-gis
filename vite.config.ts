@@ -1,19 +1,75 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { federation } from '@module-federation/vite';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import pkg from './package.json' with { type: 'json' };
+import { formatStats, precompressDirectory } from './components/scripts/precompress.mjs';
+
+/**
+ * Version des bundles, identique à celle du package Python (hatch-vcs / setuptools_scm) :
+ * dernier tag Git si le commit courant est tagué, sinon version suivante en
+ * développement (`2.6.2` + 4 commits → `2.6.3.dev4+g<hash>`).
+ * La variable d'environnement `PYAMS_VERSION` est prioritaire ; à défaut de dépôt Git
+ * (ou de tag), la version de `package.json` est utilisée.
+ */
+function getVersion(): string {
+  if (process.env.PYAMS_VERSION) {
+    return process.env.PYAMS_VERSION;
+  }
+  try {
+    const described = execFileSync('git', ['describe', '--tags', '--long', '--match', '*[0-9]*'], {
+      cwd: __dirname,
+      encoding: 'utf-8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    const match = /^v?(.+)-(\d+)-g([0-9a-f]+)$/.exec(described);
+    if (match) {
+      const [, tag, distance, hash] = match;
+      if (distance === '0') {
+        return tag;
+      }
+      const next = tag.replace(/(\d+)(?!.*\d)/, (n) => String(Number(n) + 1));
+      return `${next}.dev${distance}+g${hash}`;
+    }
+  } catch {
+    // pas de dépôt Git, ou aucun tag
+  }
+  return pkg.version;
+}
+
+const version = getVersion();
 
 // ─── Chemin vers les shims MyAMS (copie locale ou sous-module git) ────────────
 // Pour un projet externe : copier le dossier _shared depuis myams_js/packages/extensions/_shared/
 // ou pointer vers celui-ci si le monorepo est disponible en local.
-const sharedDir = path.resolve(__dirname, 'shims');
+const sharedDir = path.resolve(__dirname, 'components/shims');
 
 // Répertoire de sortie dans le package Python (ressources Fanstatic)
 const staticDir = path.resolve(__dirname, 'src/pyams_gis/zmi/resources');
 
+/**
+ * Pré-compression (Brotli + gzip) du build de production, une fois tous les fichiers
+ * écrits : un serveur frontal (nginx `brotli_static` / `gzip_static`…) peut ainsi les
+ * servir directement, sans compression à la volée.
+ */
+function precompressPlugin(dir: string): Plugin {
+  return {
+    name: 'pyams-precompress',
+    apply: 'build',
+    closeBundle: {
+      sequential: true,
+      order: 'post',
+      handler() {
+        console.log(formatStats(path.relative(process.cwd(), dir), precompressDirectory(dir)));
+      },
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const isProd = mode === 'production';
   const suffix = isProd ? '.min' : '';
+  const outDir = path.join(staticDir, isProd ? 'prod' : 'dev');
 
   return {
     define: {
@@ -41,17 +97,17 @@ export default defineConfig(({ mode }) => {
         name: 'pyams_gis',
         filename: 'remoteEntry.js',
         exposes: {
-          './MapView': './package/components/map/MapView',
+          './MapView': './components/package/components/map/MapView',
           // Form fields components
-          './GeoPointField': './package/components/fields/GeoPointField',
-          './GeoAreaField': './package/components/fields/GeoAreaField',
+          './GeoPointField': './components/package/components/fields/GeoPointField',
+          './GeoAreaField': './components/package/components/fields/GeoAreaField',
         },
         shared: {},
-        // Les déclarations TypeScript (@mf-types) ne servent qu'aux
-        // développeurs consommant le remote : inutiles — et indésirables —
-        // dans les ressources publiées en production.
-        dts: !isProd,
+        // Les déclarations TypeScript (@mf-types) ne servent qu'aux développeurs
+        // consommant le remote : elles ne sont générées dans aucun mode.
+        dts: false,
       }),
+      ...(isProd ? [precompressPlugin(outDir)] : []),
     ],
     css: {
       preprocessorOptions: {
@@ -65,16 +121,16 @@ export default defineConfig(({ mode }) => {
       // `vite build` minifie toujours par défaut, quel que soit le mode :
       // il faut donc désactiver explicitement la minification en mode développement.
       minify: isProd,
-      outDir: path.join(staticDir, isProd ? 'prod' : 'dev'),
+      outDir,
       emptyOutDir: true,
       // Pas de sourcemaps en production : la librairie Fanstatic expose
       // publiquement tout le dossier 'resources', ce qui rendrait le code
       // source TypeScript téléchargeable.
       sourcemap: !isProd,
       lib: {
-        entry: './package/index.ts',
+        entry: './components/package/index.ts',
         formats: ['es'],
-        fileName: `pyams-gis-${pkg.version}${suffix}`,
+        fileName: `pyams-gis-${version}${suffix}`,
       },
       rollupOptions: {
         external: [],

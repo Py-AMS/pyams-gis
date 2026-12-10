@@ -3,7 +3,7 @@
 |              |                                                         |
 |--------------|---------------------------------------------------------|
 | Registry key | `form.geo-point`                                        |
-| Source       | `package/components/fields/GeoPointField.tsx`           |
+| Source       | `components/package/components/fields/GeoPointField.tsx`           |
 | Exposed as   | `./GeoPointField`                                       |
 | Category     | Form field                                              |
 | Package      | `@pyams/gis`                                            |

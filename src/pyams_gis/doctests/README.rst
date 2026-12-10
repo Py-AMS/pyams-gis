@@ -11,7 +11,8 @@ They are used to handle maps and layers in web applications.
     >>> import tempfile
     >>> temp_dir = tempfile.mkdtemp()
 
-    >>> from pyramid.testing import setUp, tearDown, DummyRequest
+    >>> from pyramid.testing import setUp, tearDown
+    >>> from pyams_utils.testing import DummyRequest
     >>> config = setUp(hook_zca=True)
     >>> config = setUp(hook_zca=True)
     >>> config.registry.settings['zodbconn.uri'] = 'file://{dir}/Data.fs?blobstorage_dir={dir}/blobs'.format(
@@ -42,7 +43,10 @@ They are used to handle maps and layers in web applications.
     >>> include_gis(config)
 
     >>> from pyams_site.generations import upgrade_site
+    >>> from pyams_utils.request import get_param
+
     >>> request = DummyRequest()
+    >>> request.get_param = lambda name, default=None: get_param(request, name, default)
     >>> app = upgrade_site(request)
     Upgrading PyAMS timezone to generation 1...
     Upgrading PyAMS I18n to generation 1...
@@ -64,15 +68,15 @@ The first API provided by PyAMS_gis is related to coordinates transformations:
 Points can be provided in several formats:
 
     >>> pprint(transform((0.0, 45.0), 4326, 2154))
-    {'point': {'latitude': 2525255.478098089, 'longitude': 6661408.923278427},
+    {'point': {'latitude': 6437909.150772504, 'longitude': 463658.74294504523},
      'srid': 2154}
 
     >>> pprint(transform([0.0, 45.0], 4326, 2154))
-    {'point': {'latitude': 2525255.478098089, 'longitude': 6661408.923278427},
+    {'point': {'latitude': 6437909.150772504, 'longitude': 463658.74294504523},
      'srid': 2154}
 
     >>> pprint(transform({'longitude': 0.0, 'latitude': 45.0}, 4326, 2154))
-    {'point': {'latitude': 2525255.478098089, 'longitude': 6661408.923278427},
+    {'point': {'latitude': 6437909.150772504, 'longitude': 463658.74294504523},
      'srid': 2154}
 
     >>> pprint(transform({'longitude': 0.0, 'latitude': 45.0}, 4326, 4326))
@@ -89,19 +93,23 @@ This transformation API is available as a REST API:
 
     >>> request = DummyRequest(path='/api/gis/rest/transform/point', method='POST',
     ...                        params={'point': {'longitude': 0.0, 'latitude': 45.0}, 'from_srid': 4326, 'to_srid': 2154})
+    >>> request.get_param = lambda name, default=None: get_param(request, name, default)
+
     >>> pprint(transform_point(request))
-    {'point': {'latitude': 2525255.478098089, 'longitude': 6661408.923278427},
+    {'point': {'latitude': 6437909.150772504, 'longitude': 463658.74294504523},
      'srid': 2154,
      'status': 'success'}
 
     >>> from pyams_gis.api import transform_area
     >>> request = DummyRequest(path='/api/gis/rest/transform/area', method='POST',
     ...                        params={'area': {'x1': 0.0, 'y1': 45.0, 'x2': 0.1, 'y2': 45.1}, 'from_srid': 4326, 'to_srid': 2154})
+    >>> request.get_param = lambda name, default=None: get_param(request, name, default)
+
     >>> pprint(transform_area(request))
-    {'area': {'x1': 6661408.923278427,
-              'x2': 6666722.925420021,
-              'y1': 2525255.478098089,
-              'y2': 2545539.2140316954},
+    {'area': {'x1': 463658.74294504523,
+              'x2': 471940.9845313107,
+              'y1': 6437909.150772504,
+              'y2': 6448713.677950852},
      'srid': 2154,
      'status': 'success'}
 
@@ -133,7 +141,7 @@ PyAMS_gis provides several custom schema fields which can to used to handle poin
     >>> bool(point)
     True
     >>> pprint(point.get_coordinates(projection=2154))
-    {'latitude': 2525255.478098089, 'longitude': 6661408.923278427}
+    {'latitude': 6437909.150772504, 'longitude': 463658.74294504523}
     >>> pprint(point.wgs_coordinates)
     {'latitude': Decimal('45'), 'longitude': Decimal('0')}
     >>> pprint(point.to_json())
@@ -144,8 +152,8 @@ PyAMS_gis provides several custom schema fields which can to used to handle poin
     >>> bool(area)
     True
     >>> pprint(area.get_coordinates(projection=2154))
-    ((6661408.923278427, 2525255.478098089),
-     (6666722.925420021, 2545539.2140316954))
+    ((463658.74294504523, 6437909.150772504),
+     (471940.9845313107, 6448713.677950852))
     >>> pprint(area.wgs_coordinates)
     ((Decimal('0'), Decimal('45')),
      (Decimal('0.1000000000000000055511151231257827021181583404541015625'),
@@ -178,7 +186,7 @@ PyAMS_gis allows you to define a default map configuration:
      'keyboard': True,
      'layerControl': False,
      'layers': [],
-     'scrollWheelZoom': False,
+     'scrollWheelZoom': True,
      'zoom': 11,
      'zoomControl': True}
 
@@ -212,7 +220,7 @@ Let's add a layer to this default configuration:
                  'title': 'WMS',
                  'url': 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
                  'version': '1.1.1'}],
-     'scrollWheelZoom': False,
+     'scrollWheelZoom': True,
      'zoom': 11,
      'zoomControl': True}
 
@@ -252,7 +260,7 @@ We can add another invisible overlay:
                  'name': 'gml',
                  'title': 'GML',
                  'type': 'roadmap'}],
-     'scrollWheelZoom': False,
+     'scrollWheelZoom': True,
      'zoom': 11,
      'zoomControl': True}
 
@@ -270,6 +278,7 @@ GIS schema fields widgets
     ...     fields = Fields(ITestClass)
 
     >>> request = DummyRequest(locale=Locale(LocaleIdentity('en', None, None, None)))
+    >>> request.get_param = lambda name, default=None: get_param(request, name, default)
     >>> alsoProvides(request, IPyAMSLayer)
 
     >>> form = TestEditForm(test_instance, request)
@@ -288,60 +297,60 @@ GIS schema fields widgets
                        data-placement="top" data-offset="0,10"
                        title="Select location from map"></i>
                 </div>
-                <div class="btn btn-light my-1"
-                     data-ams-click-handler="MyAMS.gis.position.clear">
-                    <i class="fa fa-fw fa-lg fa-trash hint opaque align-baseline"
-                       data-placement="bottom" data-offset="0,10"
-                       title="Clear selected position"></i>
-                </div>
+            <div class="btn btn-light my-1"
+                 data-ams-click-handler="MyAMS.gis.position.clear">
+                <i class="fa fa-fw fa-lg fa-trash hint opaque align-baseline"
+                   data-placement="bottom" data-offset="0,10"
+                   title="Clear selected position"></i>
             </div>
-            <div id="modal_dialog_form_widgets_point"
-                 class="modal fade"
-                 data-ams-events-handlers='{
-                    "show.bs.modal": "MyAMS.gis.position.init",
-                    "shown.bs.modal": "MyAMS.gis.modalShown"
-                 }'>
-                <div class="modal-dialog modal-max">
-                    <div class="modal-content">
-                        <div class="modal-header">
-                            <button type="button" class="close" data-dismiss="modal" aria-hidden="true">
-                                <i class="fa fa-fw fa-times-circle"></i>
-                            </button>
-                            <h3 class="modal-title">
-                                <span class="title">Select marker position</span>
-                            </h3>
-                        </div>
-                        <div class="ams-form">
-                            <div class="modal-body">
-                                <div class="map map-location"
-                                     id="map_location_form_widgets_point"
-                                     data-map-leaflet-fieldname="form.widgets.point"></div>
-                                </div>
-                                <footer>
-                                    <button type="button" class="btn btn-primary close-widget"
-                                            data-dismiss="modal"
-                                            data-ams-click-event="marker.closed.position"
-                                            data-ams-click-event-options='{"fieldname": "form.widgets.point"}'>
-                                        OK
-                                    </button>
-                                </footer>
+        </div>
+        <div id="modal_dialog_form_widgets_point"
+             class="modal fade"
+             data-ams-events-handlers='{
+                "show.bs.modal": "MyAMS.gis.position.init",
+                "shown.bs.modal": "MyAMS.gis.modalShown"
+             }'>
+            <div class="modal-dialog modal-max">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <button type="button" class="close" data-dismiss="modal" aria-hidden="true">
+                            <i class="fa fa-fw fa-times-circle"></i>
+                        </button>
+                        <h3 class="modal-title">
+                            <span class="title">Select marker position</span>
+                        </h3>
+                    </div>
+                    <div class="ams-form">
+                        <div class="modal-body">
+                            <div class="map map-location"
+                                 id="map_location_form_widgets_point"
+                                 data-map-leaflet-fieldname="form.widgets.point"></div>
                             </div>
+                            <footer>
+                                <button type="button" class="btn btn-primary close-widget"
+                                        data-dismiss="modal"
+                                        data-ams-click-event="marker.closed.position"
+                                        data-ams-click-event-options='{"fieldname": "form.widgets.point"}'>
+                                    OK
+                                </button>
+                            </footer>
                         </div>
                     </div>
                 </div>
             </div>
-            <div class="form-group widget-group row">
-                <label for="form-widgets-point-widgets-longitude"
-                       class="col-form-label text-md-right control-label col-md-3 ">
-                    Longitude
-                </label>
-            <div class="col-md-4">
-                <div class="form-widget "><input type="text"
-                   id="form-widgets-point-widgets-longitude"
-                   name="form.widgets.point.widgets.longitude"
-                   class="text-widget dotteddecimalfield-field"
-                   readonly="readonly"
-                   value="0" /></div>
+        </div>
+        <div class="form-group widget-group row">
+            <label for="form-widgets-point-widgets-longitude"
+                   class="col-form-label text-md-right control-label col-md-3 ">
+                Longitude
+            </label>
+        <div class="col-md-4">
+            <div class="form-widget "><input type="text"
+                 id="form-widgets-point-widgets-longitude"
+                 name="form.widgets.point.widgets.longitude"
+                 class="form-control text-widget dotteddecimalfield-field"
+                 readonly="readonly"
+                 value="0" /></div>
             </div>
         </div>
         <div class="form-group widget-group row">
@@ -351,11 +360,11 @@ GIS schema fields widgets
             </label>
             <div class="col-md-4">
                 <div class="form-widget "><input type="text"
-                   id="form-widgets-point-widgets-latitude"
-                   name="form.widgets.point.widgets.latitude"
-                   class="text-widget dotteddecimalfield-field"
-                   readonly="readonly"
-                   value="45" /></div>
+                     id="form-widgets-point-widgets-latitude"
+                     name="form.widgets.point.widgets.latitude"
+                     class="form-control text-widget dotteddecimalfield-field"
+                     readonly="readonly"
+                     value="45" /></div>
             </div>
         </div>
         <div class="form-group widget-group row">
@@ -363,30 +372,31 @@ GIS schema fields widgets
                    class="col-form-label text-md-right control-label col-md-3 required">
                 Projection system
             </label>
-            <div class="col-md-4">
-                <div class="form-widget "><select id="form-widgets-point-widgets-projection"
-                        name="form.widgets.point.widgets.projection"
-                        class="select-widget required choice-field"
-                        size="1">
-                        <option id="form-widgets-point-widgets-projection-0"
-                                value="4326"
-                                selected="selected">WGS84 (GPS)</option>
-                        <option id="form-widgets-point-widgets-projection-1"
-                                value="3857">WGS84 Web Mercator</option>
-                        <option id="form-widgets-point-widgets-projection-2"
-                                value="2154">Lambert 93 (Metropolitan France)</option>
-                        <option id="form-widgets-point-widgets-projection-3"
-                                value="27572">Extended Lambert II (Metropolitan France)</option>
-                        <option id="form-widgets-point-widgets-projection-4"
-                                value="4559">UTM Zone 20N (Martinique, Guadeloupe)</option>
-                        <option id="form-widgets-point-widgets-projection-5"
-                                value="2972">UTM Zone 22N (Guyane)</option>
-                        <option id="form-widgets-point-widgets-projection-6"
-                                value="4471">UTM Zone 38S (Mayotte)</option>
-                        <option id="form-widgets-point-widgets-projection-7"
-                                value="2975">UTM Zone 40S (La Réunion)</option>
-                    </select>
-                    <input name="form.widgets.point.widgets.projection-empty-marker" type="hidden" value="1" /></div>
+        <div class="col-md-4">
+            <div class="form-widget "><select id="form-widgets-point-widgets-projection"
+                 name="form.widgets.point.widgets.projection"
+                 class="form-control select2 select-widget required choice-field"
+                 size="1"
+                 data-ams-data='{"ams-events-handlers": {"select2:selecting": "MyAMS.gis.position.beforeProjectionChange", "change.select2": "MyAMS.gis.position.changedProjection"}}'>
+                <option id="form-widgets-point-widgets-projection-0"
+                        value="4326"
+                        selected="selected">WGS84 (GPS)</option>
+                <option id="form-widgets-point-widgets-projection-1"
+                        value="3857">WGS84 Web Mercator</option>
+                <option id="form-widgets-point-widgets-projection-2"
+                        value="2154">Lambert 93 (Metropolitan France)</option>
+                <option id="form-widgets-point-widgets-projection-3"
+                        value="27572">Extended Lambert II (Metropolitan France)</option>
+                <option id="form-widgets-point-widgets-projection-4"
+                        value="4559">UTM Zone 20N (Martinique, Guadeloupe)</option>
+                <option id="form-widgets-point-widgets-projection-5"
+                        value="2972">UTM Zone 22N (Guyane)</option>
+                <option id="form-widgets-point-widgets-projection-6"
+                        value="4471">UTM Zone 38S (Mayotte)</option>
+                <option id="form-widgets-point-widgets-projection-7"
+                        value="2975">UTM Zone 40S (La Réunion)</option>
+                </select>
+                <input name="form.widgets.point.widgets.projection-empty-marker" type="hidden" value="1" /></div>
             </div>
         </div>
         <input name="form.widgets.point-empty-marker" type="hidden" value="1" />
@@ -452,41 +462,41 @@ GIS schema fields widgets
                        class="col-form-label text-md-right control-label col-md-3 ">
                     West limit
                 </label>
-            <div class="col-md-4">
-                <div class="form-widget "><input type="text"
-                   id="form-widgets-area-widgets-x1"
-                   name="form.widgets.area.widgets.x1"
-                   class="text-widget dotteddecimalfield-field"
-                   readonly="readonly"
-                   value="0" /></div>
-            </div>
-        </div>
-        <div class="form-group widget-group row">
-            <label for="form-widgets-area-widgets-y1"
-                   class="col-form-label text-md-right control-label col-md-3 ">
-                South limit
-            </label>
-            <div class="col-md-4">
-                <div class="form-widget "><input type="text"
-                   id="form-widgets-area-widgets-y1"
-                   name="form.widgets.area.widgets.y1"
-                   class="text-widget dotteddecimalfield-field"
-                   readonly="readonly"
-                   value="45" /></div>
+                <div class="col-md-4">
+                    <div class="form-widget "><input type="text"
+                       id="form-widgets-area-widgets-x1"
+                       name="form.widgets.area.widgets.x1"
+                       class="form-control text-widget dotteddecimalfield-field"
+                       readonly="readonly"
+                       value="0" /></div>
                 </div>
+            </div>
+            <div class="form-group widget-group row">
+                <label for="form-widgets-area-widgets-y1"
+                       class="col-form-label text-md-right control-label col-md-3 ">
+                    South limit
+                </label>
+                <div class="col-md-4">
+                    <div class="form-widget "><input type="text"
+                         id="form-widgets-area-widgets-y1"
+                         name="form.widgets.area.widgets.y1"
+                         class="form-control text-widget dotteddecimalfield-field"
+                         readonly="readonly"
+                         value="45" /></div>
+                 </div>
             </div>
             <div class="form-group widget-group row">
                 <label for="form-widgets-area-widgets-x2"
                        class="col-form-label text-md-right control-label col-md-3 ">
                     East limit
                 </label>
-                <div class="col-md-4">
-                    <div class="form-widget "><input type="text"
-                       id="form-widgets-area-widgets-x2"
-                       name="form.widgets.area.widgets.x2"
-                       class="text-widget dotteddecimalfield-field"
-                       readonly="readonly"
-                       value="0.100" /></div>
+            <div class="col-md-4">
+                <div class="form-widget "><input type="text"
+                     id="form-widgets-area-widgets-x2"
+                     name="form.widgets.area.widgets.x2"
+                     class="form-control text-widget dotteddecimalfield-field"
+                     readonly="readonly"
+                     value="0.100" /></div>
             </div>
         </div>
         <div class="form-group widget-group row">
@@ -496,11 +506,11 @@ GIS schema fields widgets
             </label>
             <div class="col-md-4">
                 <div class="form-widget "><input type="text"
-                   id="form-widgets-area-widgets-y2"
-                   name="form.widgets.area.widgets.y2"
-                   class="text-widget dotteddecimalfield-field"
-                   readonly="readonly"
-                   value="45.100" /></div>
+                     id="form-widgets-area-widgets-y2"
+                     name="form.widgets.area.widgets.y2"
+                     class="form-control text-widget dotteddecimalfield-field"
+                     readonly="readonly"
+                     value="45.100" /></div>
             </div>
         </div>
         <div class="form-group widget-group row">
@@ -510,9 +520,10 @@ GIS schema fields widgets
             </label>
             <div class="col-md-4">
                 <div class="form-widget "><select id="form-widgets-area-widgets-projection"
-                    name="form.widgets.area.widgets.projection"
-                    class="select-widget required choice-field"
-                    size="1">
+                     name="form.widgets.area.widgets.projection"
+                     class="form-control select2 select-widget required choice-field"
+                     size="1"
+                     data-ams-data='{"ams-events-handlers": {"select2:selecting": "MyAMS.gis.area.beforeProjectionChange", "change.select2": "MyAMS.gis.area.changedProjection"}}'>
                         <option id="form-widgets-area-widgets-projection-0"
                                 value="4326"
                                 selected="selected">WGS84 (GPS)</option>
@@ -532,8 +543,8 @@ GIS schema fields widgets
                                 value="2975">UTM Zone 40S (La Réunion)</option>
                     </select>
                     <input name="form.widgets.area.widgets.projection-empty-marker" type="hidden" value="1" /></div>
+                </div>
             </div>
-        </div>
         <input name="form.widgets.area-empty-marker" type="hidden" value="1" />
     </div>
 

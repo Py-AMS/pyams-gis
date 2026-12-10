@@ -1,6 +1,15 @@
 Changelog
 =========
 
+3.0.0
+-----
+ - updated Python support for versions 3.9 to 3.15
+ - migrated to PyAMS v3
+ - added MyAMS v3 "@pyams/gis" extension (Leaflet maps, "pyams_gis.map" component), built with
+   Vite and Module Federation into "zmi/resources"
+ - fixed coordinates transformer axis order with GDAL 3 (points are always given as
+   (longitude, latitude) with the traditional GIS axis order)
+
 2.2.1
 -----
  - updated doctests

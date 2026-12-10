@@ -26,7 +26,7 @@ import { LayersControl } from './LayersControl';
 import type { LayerControlEntry } from './LayersControl';
 import type { LayerConfig, MapViewProps, TileLayerConfig } from '../../types/map';
 
-registerTranslations();
+void registerTranslations();
 
 /** Name of the extension, used to read its settings from the application configuration. */
 export const MAP_EXTENSION_NAME = '@pyams/gis';

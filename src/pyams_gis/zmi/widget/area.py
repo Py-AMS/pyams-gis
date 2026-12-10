@@ -18,13 +18,16 @@ from pyams_form.interfaces import IObjectFactory
 from pyams_form.interfaces.form import IForm
 from pyams_form.interfaces.widget import IFieldWidget, IObjectWidget
 from pyams_form.widget import FieldWidget
+from myams_js.interfaces import IUIConfiguration
 from pyams_gis.interfaces import IGeoArea
 from pyams_gis.interfaces.widget import IGeoAreaWidget
 from pyams_gis.schema import IGeoAreaField
+from pyams_gis.zmi.widget import BaseGeoWidgetUIConfiguration
 from pyams_layer.interfaces import IFormLayer
 from pyams_utils.adapter import adapter_config
 from pyams_utils.factory import get_interface_name, get_object_factory
 from pyams_utils.interfaces.data import IObjectData
+from pyams_zmi.interfaces import IAdminLayer
 
 
 #
@@ -45,7 +48,15 @@ def geo_area_object_widget_factory(*args):  # pylint: disable=unused-argument
 @implementer_only(IGeoAreaWidget)
 class GeoAreaWidget(ObjectWidget):
     """GeoArea widget"""
-    
+
+    map_overlay = None
+    """Dynamic components displayed over the map of the selection modal (e.g. a search form)
+
+    This is a dict with "components" (list of components configurations), and optional "position"
+    ("topleft", "topright", "bottomleft" or "bottomright") and "class_name" keys; the components
+    can move the map, and select an area, with the "gis:geo-point:locate" event.
+    """
+
     def update_widgets(self, set_errors=True):
         super().update_widgets(set_errors)
         widgets = self.widgets
@@ -91,3 +102,18 @@ class GeoAreaWidget(ObjectWidget):
 def GeoAreaFieldWidget(field, request):
     """GeoArea field widget factory"""
     return FieldWidget(field, GeoAreaWidget(request))
+
+
+@adapter_config(required=(IGeoAreaWidget, IAdminLayer),
+                provides=IUIConfiguration)
+class GeoAreaWidgetUIConfiguration(BaseGeoWidgetUIConfiguration):
+    """GeoArea widget UI configuration
+
+    The widget is rendered by the "form.geo-area" component of the MyAMS "@pyams/gis"
+    extension, which submits the inputs of the object widget sub-widgets
+    ("{name}.widgets.x1", "{name}.widgets.y1", "{name}.widgets.x2", "{name}.widgets.y2",
+    "{name}.widgets.projection") and the "{name}-empty-marker" input.
+    """
+
+    widget_type = 'form.geo-area'
+    coordinates = ('x1', 'y1', 'x2', 'y2')

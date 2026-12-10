@@ -200,7 +200,7 @@ class EsriFeatureMapLayer(MapLayer):
         'L.esri.featureLayer': esri_leaflet
     }
     layer_type = _("ESRI features layer")
-    layer_icon = 'fas fa-map-signs'
+    layer_icon = 'fas fa-reg-map'
 
     url = FieldProperty(IEsriFeatureMapLayer['url'])
     token = FieldProperty(IEsriFeatureMapLayer['token'])
@@ -223,7 +223,7 @@ class GoogleMapLayer(MapLayer):
         'L.gridLayer.googleMutant': leaflet_google_mutant
     }
     layer_type = _("Google Maps layer")
-    layer_icon = 'fas fa-map-marker'
+    layer_icon = 'fas fa-map-location'
 
     api_key = FieldProperty(IGoogleMapLayer['api_key'])
     type = FieldProperty(IGoogleMapLayer['type'])

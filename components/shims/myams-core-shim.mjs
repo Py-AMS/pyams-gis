@@ -31,11 +31,22 @@ export const registerComponent = shared.registerComponent;
 export const AuthManager = shared.AuthManager;
 export const CustomActionRegistry = shared.CustomActionRegistry;
 export const ConfirmService = shared.ConfirmService;
+export const ProgressTracker = shared.ProgressTracker;
 
 // ─── API response protocol (@myams.* fields) ─────────────────────────────────
 export const processMyAmsResponse = shared.processMyAmsResponse;
 export const getMyAmsMessage = shared.getMyAmsMessage;
 export const statusToVariant = shared.statusToVariant;
+
+// ─── `{placeholder}` resolution ───────────────────────────────────────────────
+export const resolvePlaceholders = shared.resolvePlaceholders;
+export const resolvePayloadPlaceholders = shared.resolvePayloadPlaceholders;
+export const resolveActionPlaceholders = shared.resolveActionPlaceholders;
+export const stringifyPlaceholderValue = shared.stringifyPlaceholderValue;
+export const escapeHtml = shared.escapeHtml;
+export const keyLookup = shared.keyLookup;
+export const pathLookup = shared.pathLookup;
+export const MISSING_PLACEHOLDER = shared.MISSING_PLACEHOLDER;
 
 // ─── Hooks ────────────────────────────────────────────────────────────────────
 export const useImageReload = shared.useImageReload;
@@ -72,6 +83,7 @@ export const validateField = shared.validateField;
 export const validateForm = shared.validateForm;
 // Form fields
 export const CheckboxField = shared.CheckboxField;
+export const ColorField = shared.ColorField;
 export const DateOnlyField = shared.DateOnlyField;
 export const DateTimeField = shared.DateTimeField;
 export const DualListField = shared.DualListField;
@@ -79,6 +91,7 @@ export const EmailField = shared.EmailField;
 export const FileField = shared.FileField;
 export const FloatField = shared.FloatField;
 export const HTTPMethodUrlField = shared.HTTPMethodUrlField;
+export const DirectoryHandlerField = shared.DirectoryHandlerField;
 export const I18nField = shared.I18nField;
 export const NumberField = shared.NumberField;
 export const PasswordField = shared.PasswordField;
@@ -95,5 +108,6 @@ export const UrlField = shared.UrlField;
 export const ContentContainer = shared.ContentContainer;
 export const ModalContainer = shared.ModalContainer;
 export const ToastContainer = shared.ToastContainer;
+export const ProgressToastContainer = shared.ProgressToastContainer;
 export const LoginModal = shared.LoginModal;
 export const ConfirmContainer = shared.ConfirmContainer;

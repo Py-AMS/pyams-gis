@@ -10,25 +10,26 @@ import path from 'node:path';
 //
 // La couverture est produite au format LCOV (`coverage/lcov.info`), consommé par
 // SonarCloud via `sonar.javascript.lcov.reportPaths`, ainsi qu'en `text` pour le
-// badge de couverture GitLab (regex du job `test`).
+// badge de couverture GitLab (regex du job `test`), et en `json-summary`
+// (`coverage/coverage-summary.json`) pour le badge SVG (`npm run coverage:badge`).
 export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      '@myams/core/all': path.resolve(__dirname, 'tests/mocks/myams-core.tsx'),
-      'react-i18next': path.resolve(__dirname, 'tests/mocks/react-i18next.tsx'),
+      '@myams/core/all': path.resolve(__dirname, 'components/tests/mocks/myams-core.tsx'),
+      'react-i18next': path.resolve(__dirname, 'components/tests/mocks/react-i18next.tsx'),
     },
   },
   test: {
     environment: 'jsdom',
     globals: true,
-    include: ['tests/**/*.test.{ts,tsx}'],
+    include: ['components/tests/**/*.test.{ts,tsx}'],
     coverage: {
       provider: 'v8',
-      reporter: ['text', 'lcov'],
+      reporter: ['text', 'lcov', 'json-summary'],
       reportsDirectory: 'coverage',
-      include: ['package/**/*.{ts,tsx}'],
-      exclude: ['package/**/*.d.ts', 'package/types.ts', 'package/types/**', 'package/index.ts'],
+      include: ['components/package/**/*.{ts,tsx}'],
+      exclude: ['components/package/**/*.d.ts', 'components/package/types.ts', 'components/package/types/**', 'components/package/index.ts'],
     },
   },
 });

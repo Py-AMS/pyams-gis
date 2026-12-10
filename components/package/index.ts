@@ -33,7 +33,7 @@ const COMPONENTS: [string, unknown, string][] = [
 ];
 
 // Register translations as soon as the extension loads
-registerTranslations();
+void registerTranslations();
 publishApi();
 
 for (const [key, component, description] of COMPONENTS) {

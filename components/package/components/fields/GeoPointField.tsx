@@ -34,7 +34,7 @@ import { GeoPointMapModal } from './GeoPointMapModal';
 import type { MapPosition } from './GeoPointMapModal';
 import type { GeoPointFieldProps, GeoPointValue } from '../../types/geoPoint';
 
-registerTranslations();
+void registerTranslations();
 
 interface MapState {
     position: MapPosition | null;

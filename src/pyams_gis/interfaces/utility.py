@@ -34,7 +34,7 @@ class IMapManagerInfo(Interface):
     show_home_menu = Bool(title=_("Access menu from home"),
                           description=_("If 'yes', a menu will be displayed to get access to "
                                         "maps manager from site admin home page"),
-                          required=True,
+                          required=False,
                           default=False)
     
     

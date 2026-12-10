@@ -36,8 +36,8 @@ class IMapConfiguration(Interface):
     crs = Choice(title=_("CRS"),
                  description=_("Coordinates reference system to use for the map"),
                  vocabulary=LAYER_CRS_VOCABULARY,
-                 default=LAYER_CRS[CRS.WGS84WM.value],
-                 required=True)
+                 required=False,
+                 default=LAYER_CRS[CRS.WGS84WM.value])
 
     layers = List(title=_("Layers list"),
                   description=_("List of available layers displayed into this map"),
@@ -53,7 +53,7 @@ class IMapConfiguration(Interface):
     auto_adjust = Bool(title=_("Adjust bounds to markers layer"),
                        description=_("If 'yes', map area will be automatically adjusted "
                                      "to markers layer(s), if any"),
-                       required=True,
+                       required=False,
                        default=True)
 
     zoom_level = Int(title=_("Initial zoom level"),
@@ -75,37 +75,37 @@ class IMapConfiguration(Interface):
 
     attribution_control = Bool(title=_("Attribution control?"),
                                description=_("If 'yes', an attribution control is added to map"),
-                               required=True,
+                               required=False,
                                default=True)
 
     zoom_control = Bool(title=_("Zoom control?"),
                         description=_("If 'yes', a zoom control is added to map"),
-                        required=True,
+                        required=False,
                         default=True)
 
     fullscreen_control = Bool(title=_("Fullscreen control?"),
                               description=_("If 'yes', a fullscreen control is added to map"),
-                              required=True,
+                              required=False,
                               default=False)
 
     layer_control = Bool(title=_("Layers control?"),
                          description=_("If 'yes', a layer selection control is added to map"),
-                         required=True,
+                         required=False,
                          default=False)
 
     keyboard = Bool(title=_("Keyboard navigation?"),
                     description=_("If 'yes', makes the map focusable and allows users to "
                                   "navigate with keyboard arrows and +/- keys; this option "
                                   "will not be activated on mobile devices"),
-                    required=True,
+                    required=False,
                     default=True)
 
     scroll_wheel_zoom = Bool(title=_("Scroll wheel zoom?"),
                              description=_("If 'yes', the map can be zoomed using the mouse "
                                            "wheel; this should be avoided to get a good "
                                            "responsive behaviour and handle gestures"),
-                             required=True,
-                             default=False)
+                             required=False,
+                             default=True)
 
     def get_configuration(self):
         """Get map layers configuration"""

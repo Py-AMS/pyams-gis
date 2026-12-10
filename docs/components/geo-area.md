@@ -3,7 +3,7 @@
 |              |                                                         |
 |--------------|---------------------------------------------------------|
 | Registry key | `form.geo-area`                                         |
-| Source       | `package/components/fields/GeoAreaField.tsx`            |
+| Source       | `components/package/components/fields/GeoAreaField.tsx`            |
 | Exposed as   | `./GeoAreaField`                                        |
 | Category     | Form field                                              |
 | Package      | `@pyams/gis`                                            |

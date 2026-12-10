@@ -409,7 +409,7 @@ msgid ""
 msgstr ""
 "Plutôt que d'indiquer le centre de la carte et le niveau de zoom, vous "
 "pouvez indiquer une emprise qui sera prise en compte si l'ajustement "
-"autoamtique est désactivé ET si la position initiale n'est pas sélectionnée"
+"automatique est désactivé ET si la position initiale n'est pas sélectionnée"
 
 #: src/pyams_gis/interfaces/configuration.py:76
 msgid "Attribution control?"

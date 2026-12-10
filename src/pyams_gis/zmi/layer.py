@@ -27,7 +27,7 @@ from pyams_gis.interfaces.layer import IEsriFeatureMapLayer, IGeoportalMapLayer,
     ITileMapLayer, IWMSMapLayer
 from pyams_gis.interfaces.utility import IMapManager
 from pyams_gis.layer import EsriFeatureMapLayer, GeoportalMapLayer, GoogleMapLayer, TileMapLayer, WMSMapLayer
-from pyams_gis.zmi.interfaces import IMapManagerLayersTable, IMapLayerAddForm
+from pyams_gis.zmi.interfaces import IMapManagerLayersTable, IMapManagerLayersView, IMapLayerAddForm
 from pyams_i18n.interfaces import II18n
 from pyams_layer.interfaces import IPyAMSLayer
 from pyams_security.interfaces import IViewContextPermissionChecker
@@ -40,7 +40,7 @@ from pyams_utils.traversing import get_parent
 from pyams_utils.url import absolute_url
 from pyams_viewlet.viewlet import viewlet_config
 from pyams_zmi.form import AdminModalAddForm, AdminModalEditForm
-from pyams_zmi.helper.event import get_json_table_row_add_callback, get_json_table_row_refresh_callback
+from pyams_zmi.helper.event import get_json_table_row_add_event, get_json_table_row_refresh_event
 from pyams_zmi.interfaces import IAdminLayer, IObjectLabel, TITLE_SPAN_BREAK
 from pyams_zmi.interfaces.form import IFormTitle
 from pyams_zmi.interfaces.table import ITableElementEditor
@@ -104,9 +104,9 @@ class MapLayerAddFormRenderer(ContextRequestViewAdapter):
             return None
         manager = get_utility(IMapManager)
         return {
-            'callbacks': [
-                get_json_table_row_add_callback(manager, self.request,
-                                                IMapManagerLayersTable, changes)
+            '@myams.events': [
+                get_json_table_row_add_event(manager, self.request,
+                                             IMapManagerLayersTable, changes)
             ]
         }
 
@@ -173,8 +173,12 @@ class MapLayerPropertiesAJAXRenderer(ContextRequestViewAdapter):
         if not changes:
             return None
         manager = get_utility(IMapManager)  # pylint: disable=invalid-name
-        return get_json_table_row_refresh_callback(manager, self.request,
-                                                   IMapManagerLayersTable, self.context)
+        return {
+            '@myams.events': [
+                get_json_table_row_refresh_event(manager, self.request,
+                                                 IMapManagerLayersTable, self.context)
+            ]
+        }
 
 
 #
@@ -182,7 +186,7 @@ class MapLayerPropertiesAJAXRenderer(ContextRequestViewAdapter):
 #
 
 @viewlet_config(name='add-tile-layer.menu',
-                context=IMapManager, layer=IAdminLayer, view=IMapManagerLayersTable,
+                context=IMapManager, layer=IAdminLayer, view=IMapManagerLayersView,
                 manager=IContextAddingsViewletManager, weight=10,
                 permission=MANAGE_MAPS_PERMISSION)
 class TileLayerAddMenu(MapLayerAddMenu):
@@ -219,7 +223,7 @@ class TileLayerPropertiesEditForm(TileLayerMixinForm, MapLayerPropertiesEditForm
 #
 
 @viewlet_config(name='add-wms-layer.menu',
-                context=IMapManager, layer=IAdminLayer, view=IMapManagerLayersTable,
+                context=IMapManager, layer=IAdminLayer, view=IMapManagerLayersView,
                 manager=IContextAddingsViewletManager, weight=20,
                 permission=MANAGE_MAPS_PERMISSION)
 class WMSLayerAddMenu(MapLayerAddMenu):
@@ -256,7 +260,7 @@ class WMSLayerPropertiesEditForm(WMSLayerMixinForm, MapLayerPropertiesEditForm):
 #
 
 @viewlet_config(name='add-geoportal-layer.menu',
-                context=IMapManager, layer=IAdminLayer, view=IMapManagerLayersTable,
+                context=IMapManager, layer=IAdminLayer, view=IMapManagerLayersView,
                 manager=IContextAddingsViewletManager, weight=30,
                 permission=MANAGE_MAPS_PERMISSION)
 class GeoportalLayerAddMenu(MapLayerAddMenu):
@@ -293,7 +297,7 @@ class GeoportalLayerPropertiesEditForm(GeoportalLayerMixinForm, MapLayerProperti
 #
 
 @viewlet_config(name='add-esri-feature-layer.menu',
-                context=IMapManager, layer=IAdminLayer, view=IMapManagerLayersTable,
+                context=IMapManager, layer=IAdminLayer, view=IMapManagerLayersView,
                 manager=IContextAddingsViewletManager, weight=40,
                 permission=MANAGE_MAPS_PERMISSION)
 class EsriFeatureLayerAddMenu(MapLayerAddMenu):
@@ -330,7 +334,7 @@ class EsriFeatureLayerPropertiesEditForm(EsriFeatureLayerMixinForm, MapLayerProp
 #
 
 @viewlet_config(name='add-google-layer.menu',
-                context=IMapManager, layer=IAdminLayer, view=IMapManagerLayersTable,
+                context=IMapManager, layer=IAdminLayer, view=IMapManagerLayersView,
                 manager=IContextAddingsViewletManager, weight=50,
                 permission=MANAGE_MAPS_PERMISSION)
 class GoogleLayerAddMenu(MapLayerAddMenu):

@@ -15,10 +15,18 @@
 This module defines main maps manager layers view.
 """
 
+import os
+
+from fanstatic.core import Library
 from pyramid.decorator import reify
 from pyramid.view import view_config
 from zope.interface import Interface, implementer
 
+import pyams_gis
+from myams_js import build_resource
+from myams_js.component import BaseComponentRegistration
+from myams_js.interfaces import IComponentRegistration
+from myams_js.ui import FieldMapping, get_icon_name, ui_config
 from pyams_gis.interfaces import MANAGE_MAPS_PERMISSION
 from pyams_gis.interfaces.utility import IMapManager
 from pyams_gis.zmi.interfaces import IMapManagerLayersTable, IMapManagerLayersView, IMapManagerMenu
@@ -28,7 +36,7 @@ from pyams_site.interfaces import ISiteRoot
 from pyams_table.interfaces import IColumn, IValues
 from pyams_utils.adapter import ContextRequestViewAdapter, adapter_config
 from pyams_utils.factory import factory_config
-from pyams_utils.registry import get_utility, query_utility
+from pyams_utils.registry import get_utility, query_utility, utility_config
 from pyams_utils.url import absolute_url
 from pyams_viewlet.manager import viewletmanager_config
 from pyams_viewlet.viewlet import viewlet_config
@@ -42,6 +50,33 @@ from pyams_zmi.zmi.viewlet.menu import NavigationMenuItem
 __docformat__ = 'restructuredtext'
 
 from pyams_gis import _
+
+
+pkg_dir = os.path.normpath(os.path.join(pyams_gis.__file__, '..', 'zmi', 'resources'))
+
+library = Library('pyams_gis_zmi', pkg_dir)
+
+
+# The development build (`dev/`) is only installed by the `pyams_gis[dev]` extra:
+# without it, the production build is used in every mode.
+pyams_gis_extension = build_resource('dev/remoteEntry.js',
+                                     minified='prod/remoteEntry.js',
+                                     library=library)
+
+
+@utility_config(name='pyams_gis',
+                provides=IComponentRegistration)
+class PyAMSGisComponentsRegistration(BaseComponentRegistration):
+    """PyAMS GIS components registration"""
+
+    name = '@pyams/gis'
+
+    resource = pyams_gis_extension
+    components = {
+        './MapView': 'pyams_gis.map',
+        './GeoPointField': 'form.geo-point',
+        './GeoAreaField': 'form.geo-area'
+    }
 
 
 @adapter_config(required=(IMapManager, IAdminLayer, Interface),
@@ -58,6 +93,16 @@ class MapManagerTableElementEditor(TableElementEditor):
         return TableElementEditor.__new__(cls)
     
     
+@ui_config(mappings={
+               'icon_class': FieldMapping('icon',
+                                          converter=get_icon_name),
+               'label': FieldMapping('label',
+                                     converter=lambda value, _, request: request.localizer.translate(value)),
+               'request': FieldMapping({
+                   'action.type': 'redirect',
+                   'action.target': lambda _, menu: menu.get_href()
+               })
+           })
 @viewlet_config(name='maps.menu',
                 context=ISiteRoot, layer=IAdminLayer,
                 manager=IControlPanelMenu, weight=60,
@@ -66,7 +111,7 @@ class MapManagerMenu(NavigationMenuItem):
     """Maps manager menu"""
     
     label = _("map-manager-menu", default="Maps manager")
-    icon_class = 'fas fa-map-marker'
+    icon_class = 'fas fa-map-location-dot'
     
     def __new__(cls, context, request, view, manager):
         manager = query_utility(IMapManager)
@@ -89,7 +134,7 @@ class MapManagerLayersMenu(NavigationMenuItem):
     """Maps manager layers menu"""
     
     label = _("Maps manager")
-    icon_class = 'fas fa-map-marker'
+    icon_class = 'fas fa-map-location'
     
     href = '#map-layers.html'
 
@@ -116,7 +161,8 @@ class MapManagerLayersView(TableAdminView):
 @factory_config(IMapManagerLayersTable)
 class MapManagerLayersTable(Table):
     """Maps manager layers table"""
-    
+
+    sort_on = 1
     display_if_empty = True
     
     @reify
@@ -124,8 +170,7 @@ class MapManagerLayersTable(Table):
         attributes = super().data_attributes
         manager = get_utility(IMapManager)
         attributes['table'].update({
-            'data-ams-location': absolute_url(manager, self.request),
-            'data-ams-order': '1,asc'
+            'data-ams-location': absolute_url(manager, self.request)
         })
         return attributes
 
@@ -176,8 +221,13 @@ class MapManagerLayersTrashColumn(TrashColumn):
 
 
 @view_config(name='delete-element.json',
-             context=IMapManager, request_type=IPyAMSLayer,
-             permission=MANAGE_MAPS_PERMISSION, renderer='json', xhr=True)
+             context=IMapManager,
+             request_type=IPyAMSLayer, request_method='POST',
+             permission=MANAGE_MAPS_PERMISSION,
+             renderer='json')
 def delete_map_layer(request):
     """Delete map layer"""
-    return delete_container_element(request)
+    return delete_container_element(request,
+                                    container_factory=IMapManager,
+                                    table_factory=IMapManagerLayersTable,
+                                    parent_intf=IMapManager)

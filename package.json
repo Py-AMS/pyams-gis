@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:ci": "vitest run --coverage",
+    "coverage:badge": "node components/scripts/coverage-badge.cjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

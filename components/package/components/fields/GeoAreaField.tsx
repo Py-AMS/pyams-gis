@@ -38,7 +38,7 @@ import { GeoAreaMapModal } from './GeoAreaMapModal';
 import type { MapArea } from './GeoAreaMapModal';
 import type { GeoAreaFieldProps, GeoAreaValue } from '../../types/geoArea';
 
-registerTranslations();
+void registerTranslations();
 
 interface MapState {
     area: MapArea | null;

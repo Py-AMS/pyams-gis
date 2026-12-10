@@ -68,7 +68,7 @@ class IMapLayer(IContained, IAttributeAnnotatable):
                       description=_("Unlike base layers for which a single layer is visible at "
                                     "a given time, overlay layers are used to display multiple "
                                     "information on top a selected base layer"),
-                      required=True,
+                      required=False,
                       default=False)
 
     def get_configuration(self):
@@ -131,7 +131,7 @@ class IWMSMapLayer(ITileMapLayer):
 
     transparent = Bool(title=_("Transparent?"),
                        description=_("If 'yes', the WMS services will return images with transparency"),
-                       required=True,
+                       required=False,
                        default=False)
 
     version = TextLine(title=_("Version"),
@@ -141,7 +141,7 @@ class IWMSMapLayer(ITileMapLayer):
 
     uppercase = Bool(title=_("Uppercase?"),
                      description=_("If 'yes', WMS request parameters keys will be uppercase"),
-                     required=True,
+                     required=False,
                      default=False)
 
 
