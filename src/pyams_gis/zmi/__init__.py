@@ -64,7 +64,7 @@ pyams_gis_extension = build_resource('dev/remoteEntry.js',
                                      library=library)
 
 
-@utility_config(name='pyams_gis',
+@utility_config(name='pyams.gis',
                 provides=IComponentRegistration)
 class PyAMSGisComponentsRegistration(BaseComponentRegistration):
     """PyAMS GIS components registration"""

@@ -1,6 +1,10 @@
 Changelog
 =========
 
+3.0.2
+-----
+ - updated MyAMS GIS component registration utility name
+
 3.0.1
 -----
  - added GDAL install and setup in Gitlab CI
